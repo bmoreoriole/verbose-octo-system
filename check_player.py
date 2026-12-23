@@ -3,7 +3,7 @@ import requests
 from bs4 import BeautifulSoup
 
 PLAYER_URL = "https://franchiseball.com/player.php?id=1864717"
-NTFY_TOPIC = os.environ["NTFY_TOPIC"]
+DISCORD_WEBHOOK = os.environ["DISCORD_WEBHOOK"]
 WATCH_FOR_TEXT = "free agent"
 
 HEADERS = {
@@ -17,12 +17,11 @@ def main():
     text = " ".join(soup.get_text(" ").split()).lower()
 
     if WATCH_FOR_TEXT.lower() in text:
-        msg = f"Player became a FREE AGENT! {PLAYER_URL}"
+        msg = f"🚨 **Franchise Ball FA Alert!**\nPlayer became a free agent: {PLAYER_URL}"
         print(msg)
         requests.post(
-            f"https://ntfy.sh/{NTFY_TOPIC}",
-            data=msg.encode("utf-8"),
-            headers={"Title": "Franchise Ball FA Alert", "Click": PLAYER_URL},
+            DISCORD_WEBHOOK,
+            json={"content": msg},
             timeout=15,
         )
     else:
