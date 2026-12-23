@@ -1,31 +1,62 @@
 import os
 import requests
-from bs4 import BeautifulSoup
+from playwright.sync_api import sync_playwright
 
 PLAYER_URL = "https://franchiseball.com/player.php?id=1864717"
-DISCORD_WEBHOOK = os.environ["DISCORD_WEBHOOK"]
-WATCH_FOR_TEXT = "free agent"
+SESSION_COOKIE = os.environ["FB_COOKIE"]
+DISCORD_WEBHOOK = os.environ.get("DISCORD_WEBHOOK", "")
 
-HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
-}
+
+def notify_discord(msg):
+  if DISCORD_WEBHOOK.startswith("http"):
+    requests.post(DISCORD_WEBHOOK, json={"content": msg}, timeout=15)
+
+
+def parse_cookies(cookie_str):
+  cookies = []
+  for part in cookie_str.split(";"):
+    if "=" in part:
+      name, value = part.strip().split("=", 1)
+      cookies.append({
+          "name": name,
+          "value": value,
+          "domain": "franchiseball.com",
+          "path": "/",
+      })
+  return cookies
+
 
 def main():
-    resp = requests.get(PLAYER_URL, headers=HEADERS, timeout=15)
-    resp.raise_for_status()
-    soup = BeautifulSoup(resp.text, "html.parser")
-    text = " ".join(soup.get_text(" ").split()).lower()
+  with sync_playwright() as p:
+    browser = p.chromium.launch(headless=True)
+    context = browser.new_context()
+    context.add_cookies(parse_cookies(SESSION_COOKIE))
+    page = context.new_page()
 
-    if WATCH_FOR_TEXT.lower() in text:
-        msg = f"🚨 **Franchise Ball FA Alert!**\nPlayer became a free agent: {PLAYER_URL}"
-        print(msg)
-        requests.post(
-            DISCORD_WEBHOOK,
-            json={"content": msg},
-            timeout=15,
-        )
+    page.goto(PLAYER_URL, wait_until="networkidle", timeout=30000)
+
+    # Check for the "Acquire" button
+    acquire_btn = page.get_by_role("button", name="Acquire")
+    if not acquire_btn.is_visible():
+      acquire_btn = page.locator("text=Acquire").first
+
+    if acquire_btn.is_visible():
+      print("Acquire button found! Clicking...")
+      acquire_btn.click()
+
+      # Wait for the popup modal and click "Confirm"
+      confirm_btn = page.get_by_role("button", name="Confirm")
+      confirm_btn.wait_for(state="visible", timeout=5000)
+      confirm_btn.click()
+
+      msg = f"✅ Auto-acquired player! {PLAYER_URL}"
+      print(msg)
+      notify_discord(msg)
     else:
-        print("Not a free agent yet.")
+      print("Not available yet (no Acquire button visible).")
+
+    browser.close()
+
 
 if __name__ == "__main__":
-    main()
+  main()
