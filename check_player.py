@@ -42,6 +42,8 @@ def main():
       url = f"https://www.franchiseball.com/player.php?id={pid}"
       print(f"Checking {url}...")
       page.goto(url, wait_until="networkidle", timeout=30000)
+        print("Page title:", page.title())
+print("Logged in?", "logout" in page.content().lower() or "messages" in page.content().lower())
 
       # Check for the "Acquire" button
       acquire_btn = page.get_by_role("button", name="Acquire")
