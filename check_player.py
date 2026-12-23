@@ -5,8 +5,7 @@ from playwright.sync_api import sync_playwright
 # Add as many player IDs as you want here, separated by commas
 PLAYER_IDS = [
     1864717,
-    1234567, 
-  1845489,# <-- Replace with your second player ID
+    1845489,# <-- Replace with your second player ID
 ]
 
 SESSION_COOKIE = os.environ["FB_COOKIE"]
