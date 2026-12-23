@@ -2,10 +2,9 @@ import os
 import requests
 from playwright.sync_api import sync_playwright
 
-# Add as many player IDs as you want here, separated by commas
 PLAYER_IDS = [
     1864717,
-    1845489,# <-- Replace with your second player ID
+    1845489,
 ]
 
 SESSION_COOKIE = os.environ["FB_COOKIE"]
@@ -40,22 +39,24 @@ def main():
 
     for pid in PLAYER_IDS:
       url = f"https://www.franchiseball.com/player.php?id={pid}"
-      print(f"Checking {url}...")
+      print(f"Checking {url}")
       page.goto(url, wait_until="networkidle", timeout=30000)
-        print("Page title:", page.title())
-print("Logged in?", "logout" in page.content().lower() or "messages" in page.content().lower())
 
-      # Check for the "Acquire" button
+      # Debug lines to confirm your cookie works and the page loaded properly
+      print("Page title:", page.title())
+      print("Logged in?", "logout" in page.content().lower() or "messages" in page.content().lower())
+
+      # Only match actual Acquire buttons or links (not plain page text)
       acquire_btn = page.get_by_role("button", name="Acquire")
       if not acquire_btn.is_visible():
-        acquire_btn = page.locator("text=Acquire").first
+        acquire_btn = page.locator("input[value*='Acquire' i], a:has-text('Acquire')").first
 
       if acquire_btn.is_visible():
         print(f"Acquire button found for {pid}! Clicking...")
         acquire_btn.click()
 
-        # Wait for the popup modal and click "Confirm"
-        confirm_btn = page.get_by_role("button", name="Confirm")
+        # Wait for the popup Confirm button (works for <button> or <input>)
+        confirm_btn = page.locator("button:has-text('Confirm'), input[value*='Confirm' i]").first
         confirm_btn.wait_for(state="visible", timeout=5000)
         confirm_btn.click()
 
