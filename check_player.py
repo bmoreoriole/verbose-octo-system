@@ -24,7 +24,7 @@ def parse_cookies(cookie_str):
       cookies.append({
           "name": name,
           "value": value,
-          "domain": "www.franchiseball.com",
+          "domain": ".franchiseball.com",
           "path": "/",
       })
   return cookies
@@ -42,21 +42,20 @@ def main():
       print(f"Checking {url}")
       page.goto(url, wait_until="networkidle", timeout=30000)
 
-      # Debug lines to confirm your cookie works and the page loaded properly
       print("Page title:", page.title())
-      print("Logged in?", "logout" in page.content().lower() or "messages" in page.content().lower())
+      print("Logged in?", "logout" in page.content().lower() or "log out" in page.content().lower() or "messages" in page.content().lower())
 
       # Only match actual Acquire buttons or links (not plain page text)
       acquire_btn = page.get_by_role("button", name="Acquire")
       if not acquire_btn.is_visible():
-        acquire_btn = page.locator("input[value*='Acquire' i], a:has-text('Acquire')").first
+        acquire_btn = page.locator("input[value*='Acquire' i]:visible, a:has-text('Acquire'):visible").first
 
       if acquire_btn.is_visible():
         print(f"Acquire button found for {pid}! Clicking...")
         acquire_btn.click()
 
-        # Wait for the popup Confirm button (works for <button> or <input>)
-        confirm_btn = page.locator("button:has-text('Confirm'), input[value*='Confirm' i]").first
+        # Only match a VISIBLE Confirm button (skips the hidden #acquire-drop-confirm)
+        confirm_btn = page.locator("button:has-text('Confirm'):visible, input[value*='Confirm' i]:visible").first
         confirm_btn.wait_for(state="visible", timeout=5000)
         confirm_btn.click()
 
