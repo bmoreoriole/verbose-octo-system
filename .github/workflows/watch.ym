@@ -1,0 +1,24 @@
+name: Watch Franchise Ball Player
+
+on:
+  schedule:
+    - cron: '*/5 * * * *' # Every 5 minutes (fastest allowed on GitHub Actions)
+  workflow_dispatch:       # Lets you click "Run workflow" to test manually
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install requests beautifulsoup4
+
+      - name: Run check
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python check_player.py
