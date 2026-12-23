@@ -2,7 +2,13 @@ import os
 import requests
 from playwright.sync_api import sync_playwright
 
-PLAYER_URL = "https://franchiseball.com/player.php?id=1864717"
+# Add as many player IDs as you want here, separated by commas
+PLAYER_IDS = [
+    1864717,
+    1234567, 
+  1845489,# <-- Replace with your second player ID
+]
+
 SESSION_COOKIE = os.environ["FB_COOKIE"]
 DISCORD_WEBHOOK = os.environ.get("DISCORD_WEBHOOK", "")
 
@@ -20,7 +26,7 @@ def parse_cookies(cookie_str):
       cookies.append({
           "name": name,
           "value": value,
-          "domain": "franchiseball.com",
+          "domain": "www.franchiseball.com",
           "path": "/",
       })
   return cookies
@@ -33,27 +39,30 @@ def main():
     context.add_cookies(parse_cookies(SESSION_COOKIE))
     page = context.new_page()
 
-    page.goto(PLAYER_URL, wait_until="networkidle", timeout=30000)
+    for pid in PLAYER_IDS:
+      url = f"https://www.franchiseball.com/player.php?id={pid}"
+      print(f"Checking {url}...")
+      page.goto(url, wait_until="networkidle", timeout=30000)
 
-    # Check for the "Acquire" button
-    acquire_btn = page.get_by_role("button", name="Acquire")
-    if not acquire_btn.is_visible():
-      acquire_btn = page.locator("text=Acquire").first
+      # Check for the "Acquire" button
+      acquire_btn = page.get_by_role("button", name="Acquire")
+      if not acquire_btn.is_visible():
+        acquire_btn = page.locator("text=Acquire").first
 
-    if acquire_btn.is_visible():
-      print("Acquire button found! Clicking...")
-      acquire_btn.click()
+      if acquire_btn.is_visible():
+        print(f"Acquire button found for {pid}! Clicking...")
+        acquire_btn.click()
 
-      # Wait for the popup modal and click "Confirm"
-      confirm_btn = page.get_by_role("button", name="Confirm")
-      confirm_btn.wait_for(state="visible", timeout=5000)
-      confirm_btn.click()
+        # Wait for the popup modal and click "Confirm"
+        confirm_btn = page.get_by_role("button", name="Confirm")
+        confirm_btn.wait_for(state="visible", timeout=5000)
+        confirm_btn.click()
 
-      msg = f"✅ Auto-acquired player! {PLAYER_URL}"
-      print(msg)
-      notify_discord(msg)
-    else:
-      print("Not available yet (no Acquire button visible).")
+        msg = f"✅ Auto-acquired player! {url}"
+        print(msg)
+        notify_discord(msg)
+      else:
+        print(f"Player {pid} not available yet.")
 
     browser.close()
 
